@@ -550,6 +550,11 @@ export async function generateMedia(args: {
       bytes = result.bytes;
       providerNote = result.providerNote;
       suggestedExt = result.suggestedExt;
+    } else if (def.provider === 'minimax' && surface === 'image') {
+      const result = await renderMinimaxImageViaCli(ctx);
+      bytes = result.bytes;
+      providerNote = result.providerNote;
+      suggestedExt = result.suggestedExt;
     } else if (def.provider === 'minimax' && surface === 'audio') {
       const result = await renderMinimaxTTS(ctx, credentials);
       bytes = result.bytes;
@@ -2031,6 +2036,58 @@ async function renderElevenLabsSfx(ctx: MediaContext, credentials: ProviderConfi
     providerNote: `elevenlabs/${wireModel} · ${durationSeconds}s${ctx.loop ? ' · loop' : ''} · ${bytes.length} bytes`,
     suggestedExt: '.mp3',
   };
+}
+
+// ---------------------------------------------------------------------------
+// Provider: MiniMax — image-01 through official Token Plan CLI.
+// ---------------------------------------------------------------------------
+
+function minimaxCliAspect(aspect: string | undefined): string {
+  if (aspect === '16:9' || aspect === '9:16' || aspect === '4:3' || aspect === '3:4') return aspect;
+  return '1:1';
+}
+
+async function renderMinimaxImageViaCli(ctx: MediaContext): Promise<RenderResult> {
+  const prompt = ctx.prompt && ctx.prompt.trim();
+  if (!prompt) throw new Error('prompt required for MiniMax image generation');
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'od-minimax-image-'));
+  const out = path.join(dir, 'image.jpg');
+  const aspect = minimaxCliAspect(ctx.aspect);
+  try {
+    const args = [
+      'image',
+      'generate',
+      '--prompt',
+      prompt,
+      '--aspect-ratio',
+      aspect,
+      '--out',
+      out,
+      '--output',
+      'json',
+    ];
+    try {
+      await execFile('mmx', args, {
+        timeout: 15 * 60 * 1000,
+        maxBuffer: 4 * 1024 * 1024,
+        env: process.env,
+      });
+    } catch (err) {
+      const stderr = errorStringProp(err, 'stderr');
+      const stdout = errorStringProp(err, 'stdout');
+      const detail = (stderr || stdout || errorMessage(err)).trim();
+      throw new Error(`minimax image-01 CLI failed: ${truncate(detail, 300)}`);
+    }
+    const bytes = await readFile(out);
+    if (bytes.length === 0) throw new Error('minimax image-01 CLI wrote an empty file');
+    return {
+      bytes,
+      providerNote: `minimax/image-01 via mmx CLI (${aspect})`,
+      suggestedExt: '.jpg',
+    };
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+  }
 }
 
 // ---------------------------------------------------------------------------

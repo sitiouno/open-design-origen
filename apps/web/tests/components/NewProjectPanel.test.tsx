@@ -423,7 +423,7 @@ describe('NewProjectPanel design system defaults', () => {
         designSystemId: null,
         metadata: expect.objectContaining({
           kind: 'image',
-          imageModel: 'gpt-image-2',
+          imageModel: 'minimax-image-01',
           imageAspect: '3:4',
         }),
       }),

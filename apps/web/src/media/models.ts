@@ -299,7 +299,6 @@ export const IMAGE_MODELS: MediaModel[] = [
     hint: 'OpenAI · 4K, native multimodal',
     provider: 'openai',
     caps: ['t2i', 'i2i', 'inpaint'],
-    default: true,
   },
   {
     id: 'gpt-image-1.5',
@@ -452,6 +451,9 @@ export const IMAGE_MODELS: MediaModel[] = [
 
   // Midjourney via community proxies.
   { id: 'midjourney-v7', label: 'midjourney-v7', hint: 'Midjourney · via proxy', provider: 'midjourney', caps: ['t2i'] },
+
+  // MiniMax Token Plan via official CLI.
+  { id: 'minimax-image-01', label: 'image-01', hint: 'MiniMax · Token Plan CLI', provider: 'minimax', caps: ['t2i'], default: true },
 ];
 
 /**
